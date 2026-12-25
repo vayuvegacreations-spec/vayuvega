@@ -376,17 +376,17 @@ ring.position.copy(ahead(2, 17)); ring.position.x += OX * 0.5; ring.position.y +
     s.quadraticCurveTo(-w / 2, h / 2, -w / 2, h / 2 - r); s.lineTo(-w / 2, -h / 2 + r); s.quadraticCurveTo(-w / 2, -h / 2, -w / 2 + r, -h / 2);
     return new THREE.BufferGeometry().setFromPoints(s.getPoints(6));
   };
-  const geo = frame(2.0, 1.3, 0.12);
-  for (let i = 0; i < 10; i++) {
-    const a = (i / 10) * Math.PI * 2 + Math.PI / 2;
+  const geo = frame(2.0, 1.3, 0.12), sheet = new THREE.TextureLoader().load('img/work.webp'); sheet.colorSpace = THREE.SRGBColorSpace; sheet.anisotropy = 4;
+  // upright phones fly through a ring of ten. wider screens hang six, three on each side of the words
+  for (const [n, i] of (small ? [0, 1, 2, 3, 4, 5, 6, 7, 8, 9] : [1, 0, 3, 5, 4, 6]).entries()) {
+    const a = (n / 10) * Math.PI * 2 + Math.PI / 2, row = n % 3 - 1, side = n < 3 ? -1 : 1;
     const f = new THREE.Group();
-    const line = new THREE.LineLoop(geo, new THREE.LineBasicMaterial({ color: i === 0 ? RED.clone().multiplyScalar(3) : CREAM, transparent: true, opacity: i === 0 ? 1 : 0.55, toneMapped: false }));
-    const bar = new THREE.Mesh(new THREE.PlaneGeometry(2.0, 0.17), new THREE.MeshBasicMaterial({ color: i === 0 ? RED : CREAM, transparent: true, opacity: i === 0 ? 0.5 : 0.12, toneMapped: false, side: THREE.DoubleSide }));
-    bar.position.y = 0.565;
-    const pane = new THREE.Mesh(new THREE.PlaneGeometry(2.0, 1.3), new THREE.MeshBasicMaterial({ color: '#120f0e', transparent: true, opacity: 0.85, side: THREE.DoubleSide }));
-    pane.position.z = -0.01;
-    f.add(pane, line, bar);
-    f.position.set(Math.cos(a) * 4.6, Math.sin(a) * 3.4, 0);
+    const line = new THREE.LineLoop(geo, new THREE.LineBasicMaterial({ color: RED.clone().multiplyScalar(1.6), transparent: true, opacity: 0.8, toneMapped: false }));
+    const g = new THREE.ShapeGeometry(new THREE.Shape(Array.from({ length: geo.attributes.position.count }, (_, k) => new THREE.Vector2(geo.attributes.position.getX(k), geo.attributes.position.getY(k)))));
+    const uv = g.attributes.uv, xy = g.attributes.position; for (let k = 0; k < uv.count; k++) uv.setXY(k, (i % 5 + xy.getX(k) / 2.0 + 0.5) / 5, 1 - (Math.floor(i / 5) + 0.5 - xy.getY(k) / 1.3) / 2);
+    const pane = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ map: sheet, side: THREE.DoubleSide })); pane.position.z = -0.01;
+    f.add(pane, line); f.scale.setScalar(small ? 1.15 : 2);
+    if (small) f.position.set(Math.cos(a) * 4.6, Math.sin(a) * 3.4 + 1.1, 0); else f.position.set(side * (8.4 - Math.abs(row) * .9), -row * 3.3 - .6, Math.abs(row) * 1.2);
     f.lookAt(0, 0, 8); f.rotateZ(0);
     ring.add(f);
   }
@@ -445,13 +445,11 @@ pixGroup.position.copy(ahead(5, 6)); pixGroup.lookAt(at(stop(5)));
 }
 pixGroup.add(pixels); scene.add(pixGroup);
 const pixColor = new THREE.Color();
-const wallBoost = [0, 0, 0, 0], wallWant = [0, 0, 0, 0];
 function updatePixels(time, near, dt) {
-  for (let w = 0; w < 4; w++) wallBoost[w] += (wallWant[w] - wallBoost[w]) * Math.min(1, dt * 6);
   let k = 0;
   for (let s = 0; s < 2; s++) for (let i = 0; i < PX_W; i++) for (let j = 0; j < PX_H; j++) {
     const wave = Math.sin(i * 0.45 - time * 2.4 + j * 0.2 + s * 1.7) * 0.5 + 0.5;
-    const on = Math.pow(wave, 6) * near + wallBoost[s * 2 + (i < PX_W / 2 ? 0 : 1)] * (0.35 + 0.65 * Math.pow(wave, 2));
+    const on = Math.pow(wave, 6) * near;
     if ((i * 7 + j * 13 + s) % 23 === 0) pixColor.setRGB(1, 0.23, 0.18).multiplyScalar(0.25 + on * 2.5);
     else pixColor.setRGB(0.93, 0.9, 0.85).multiplyScalar(0.03 + on * 0.5);
     pixels.setColorAt(k++, pixColor);
@@ -476,7 +474,7 @@ for (let i = 0; i < 18; i++) {
 scene.add(beams);
 
 /* ---------- words in the world: each chapter's title stands in the sky ahead ---------- */
-const TITLES = [['VAYUVEGA'], ['BUILT FAST'], ['STUDY', 'THE BEST'], ['DRAWN EXACT'], ['HOW WE', 'WORK'], ['WHAT WE', 'MAKE'], ['TAKE THE', 'LEAP']];
+const TITLES = [['VAYUVEGA'], ['WHAT WE', 'MAKE'], ['OUR WORK'], ['FAIR PRICE'], ['HOW WE', 'WORK'], ['WHO', 'WE ARE'], ['TALK TO US']];
 const titles = [];
 const TITLE_D = 26;
 function titleTexture(lines, wide) {
@@ -662,8 +660,6 @@ addEventListener('resize', resize); resize();
 /* ---------- scroll, chapters and the HUD ---------- */
 const chapters = [...document.querySelectorAll('.chapter')];
 const navLinks = [...document.querySelectorAll('.chapters a')];
-const hudNow = document.querySelector('.hud-now');
-const railFill = document.querySelector('.rail-fill');
 const sound = new Sound();
 if (STILL) window.__sound = sound;
 let target = 0, prog = 0, vel = 0, active = -1;
@@ -674,11 +670,9 @@ function setChapter(c) {
   active = c;
   chapters.forEach((el, i) => { el.classList.toggle('is-active', i === c); el.setAttribute('aria-hidden', String(i !== c)); });
   navLinks.forEach((a, i) => { a.classList.toggle('is-active', i + 1 === c); if (i + 1 === c) a.setAttribute('aria-current', 'step'); else a.removeAttribute('aria-current'); });
-  hudNow.textContent = String(c).padStart(2, '0');
+  const here = navLinks[c - 1]; if (here) here.closest('.chapters').scrollTo({ left: here.offsetLeft - 60, behavior: first ? 'auto' : 'smooth' });
   backBtn.disabled = c === 0; nextBtn.disabled = c === CH;
   sound.section(c);
-  chapters[c].querySelectorAll('.decode').forEach((el) => decode(el));
-  if (c === 4) decode(document.querySelector('.steps-panels p:not([hidden])'));
   if (!first) { sound.whoosh(c === CH ? 1 : 0.7); if (!reduce) shock(); }
   if (c === CH) sound.hit();
 }
@@ -693,7 +687,7 @@ function goTo(c, dur, dashFrom) {
   tween = { from: prog, to: c / CH, start: performance.now(), dur: (dur || Math.min(2.8, 1.25 + span * 0.3)) * 1000, dashFrom: dashFrom || 0 };
 }
 const busy = () => sheetOpen || holding || leaping || document.body.classList.contains('is-gated') || (tween && performance.now() - tween.start < tween.dur * 0.8);
-function stepPage(dir) { if (!busy() && !tween) goTo(page + dir); }
+function stepPage(dir) { if (!busy() && !tween && !tourNudge(dir)) goTo(page + dir); }
 let lastWheel = 0, gestureUsed = false, avgDt = 1 / 60;
 addEventListener('wheel', (e) => {
   if (sheetOpen) return;                                   // the form panel scrolls normally
@@ -732,30 +726,33 @@ document.querySelectorAll('.chapters a').forEach((a) => a.addEventListener('poin
 
 /* ---------- back and next, and the tour that explains the site by using it ---------- */
 const backBtn = document.getElementById('back'), nextBtn = document.getElementById('next');
-backBtn.addEventListener('click', () => { if (!busy()) goTo(page - 1); });
-nextBtn.addEventListener('click', () => { if (!busy()) { goTo(page + 1); tourDid('next'); } });
-const tourEl = document.getElementById('tour'), tourH = tourEl.querySelector('.tour-h'), tourP = tourEl.querySelector('.tour-p'), tourN = tourEl.querySelector('.tour-n'), tourOk = tourEl.querySelector('.tour-ok');
+backBtn.addEventListener('click', () => { if (!busy() && !tourNudge(-1)) goTo(page - 1); });
+nextBtn.addEventListener('click', () => { if (!busy() && !tourNudge(1)) goTo(page + 1); });
+const tourEl = document.getElementById('tour'), tourH = tourEl.querySelector('.tour-h'), tourP = tourEl.querySelector('.tour-p'), tourN = tourEl.querySelector('.tour-n'), tourOk = tourEl.querySelector('.tour-ok'), tourX = tourEl.querySelector('.tour-x');
 const TOUR = [
-  { at: 0, lit: '#next', on: 'next', h: 'Press Next', p: small ? 'Each press flies you one stop further. Swiping up does the same.' : 'Each press flies you one stop further. Scrolling and the arrow keys do the same.' },
-  ...(small ? [] : [{ at: 1, lit: '.chapters', h: 'Six stops in all', p: 'This list shows where you are. Press any line to go straight there.' }]),
-  { at: 4, lit: '.steps-tabs', on: 'tab', h: 'How we work with you', p: 'Four steps: brief, direction, design, build. You approve each one before the next starts. Press a step to read it.' },
-  { at: 5, lit: '#work', h: 'See what we have made', p: 'Our work opens the portfolio in a new tab.' },
-  { at: 6, lit: '.cta-leap', h: 'Ready to start?', p: 'Take the leap opens a short form. Tell us what you need and we write back.' }
+  { at: 0, lit: '#next', h: 'Press Next to start.', p: small ? 'Each press takes you one stop further. Swiping up does the same.' : 'Each press takes you one stop further. Scrolling and the arrow keys do the same.' },
+  { at: 1, lit: '.chapters', h: 'The menu is at the top', p: 'The bright words show where you are. Press any of them to go straight there.' },
+  { at: 2, lit: '#work', h: 'Everything we have made', p: 'Portfolio opens our second site, with every project and brand. A link there brings you back here.' },
+  { at: 4, lit: '.steps-tabs', on: 'tab', h: 'How a project goes', p: 'Four steps, and you say yes before the next one starts. Press a step to read it.' },
+  { at: 6, lit: '.cta-leap', h: 'Ready to talk?', p: 'Write to us opens a short form. We write back with an idea and a price.' }
 ];
 let tourAt = -1, tourWait = 0;
+const tourFit = () => document.body.style.setProperty('--th', tourEl.offsetHeight + 'px');
 function tourLight(sel) { document.querySelectorAll('.is-lit').forEach((e) => e.classList.remove('is-lit')); if (sel) document.querySelector(sel).classList.add('is-lit'); }
-function tourShow(i) {
-  clearTimeout(tourWait); tourWait = 0; tourAt = i;
-  const s = TOUR[i]; document.body.classList.add('is-touring'); tourEl.hidden = false;
-  tourN.textContent = (i + 1) + ' of ' + TOUR.length; tourH.textContent = s.h; tourP.textContent = s.p; tourOk.textContent = i === TOUR.length - 1 ? 'Finish' : 'Got it';
-  tourLight(s.lit); if (page !== s.at) goTo(s.at);
-}
-function tourClose() { clearTimeout(tourWait); tourWait = 0; tourAt = -1; tourEl.hidden = true; tourLight(); document.body.classList.remove('is-touring'); }
-function tourDid(what) { if (tourAt >= 0 && !tourWait && TOUR[tourAt].on === what) tourWait = setTimeout(() => tourShow(tourAt + 1), what === 'tab' ? 5200 : 300); }
-tourOk.addEventListener('click', () => { if (tourAt + 1 < TOUR.length) tourShow(tourAt + 1); else tourClose(); });
-tourEl.querySelector('.tour-x').addEventListener('click', tourClose);
+function tourText(i) { const s = TOUR[i]; tourN.textContent = (i + 1) + ' of ' + TOUR.length; tourH.textContent = s.h; tourP.textContent = s.p; tourOk.textContent = i === TOUR.length - 1 ? 'Look around' : 'Got it'; tourX.textContent = i ? 'Close the tour' : 'Skip the tour'; tourEl.hidden = false; document.body.classList.toggle('is-hello', i === 0); tourFit(); }
+function tourShow(i) { clearTimeout(tourWait); tourWait = 0; tourAt = i; tourText(i); document.body.classList.add('is-touring'); tourLight(TOUR[i].lit); if (page !== TOUR[i].at) goTo(TOUR[i].at); }
+function tourClose() { clearTimeout(tourWait); tourWait = 0; tourAt = -1; tourEl.hidden = true; tourLight(); document.body.classList.remove('is-touring', 'is-hello'); try { sessionStorage.setItem('vayu-tour', '1'); } catch { /* private window: it simply shows again */ } }
+function tourDid(what) { if (tourAt >= 0 && !tourWait && TOUR[tourAt].on === what) tourWait = setTimeout(() => tourShow(tourAt + 1), 5200); }
+/* Next, Back and scrolling move the tour along while it is open */
+function tourNudge(d) { if (tourAt < 0) { if (!document.body.classList.contains('is-hello')) return false; tourAt = 0; } if (d > 0 && tourAt + 1 < TOUR.length) tourShow(tourAt + 1); else if (d > 0) tourClose(); else if (tourAt > 0) tourShow(tourAt - 1); return true; }
+/* a visit begins with the tour */
+function tourGreet() { let seen = false; try { seen = !!sessionStorage.getItem('vayu-tour'); } catch { seen = false; } if (seen || page !== 0) return; tourText(0); tourWait = setTimeout(() => { if (document.body.classList.contains('is-hello') && tourAt < 0) tourShow(0); }, 1100); }
+tourOk.addEventListener('click', () => { if (!busy()) tourNudge(1); });
+tourX.addEventListener('click', tourClose);
 document.querySelectorAll('[data-tour]').forEach((b) => b.addEventListener('click', () => { if (leaping || sheetOpen) return; tourShow(0); tourH.focus({ preventScroll: true }); }));
+document.querySelectorAll('[data-goto]').forEach((b) => b.addEventListener('click', () => { if (tourAt >= 0) tourClose(); }));
 addEventListener('keydown', (e) => { if (e.key === 'Escape' && tourAt >= 0 && !sheetOpen) tourClose(); });
+addEventListener('resize', () => { if (!tourEl.hidden) tourFit(); });
 
 /* ---------- the leap: crouch back, launch through the mark, land somewhere new ---------- */
 const dashDir = new THREE.Vector3(), dashLook = new THREE.Vector3();
@@ -799,6 +796,7 @@ const leapBtn = document.querySelector('.leap');
 let holding = false, charge = 0, leapT = -1, kick = 0, spinV = 0;
 function press() {
   if (prog > 0.05 || leaping || tween || page !== 0) return;
+  if (tourNudge(1)) return;
   if (reduce) { goTo(1); return; }
   startSeq('hero', 1);                                       // the leap begins on the press itself
 }
@@ -827,7 +825,6 @@ function selectTab(i, focus) {
     document.getElementById(t.getAttribute('aria-controls')).hidden = !on;
   });
   if (focus) tabs[i].focus();
-  decode(document.getElementById(tabs[i].getAttribute('aria-controls')));
   sound.tick();
 }
 tabs.forEach((t, i) => {
@@ -838,87 +835,7 @@ tabs.forEach((t, i) => {
   });
 });
 
-/* ---------- what we make: each service lights a quarter of the pixel walls ---------- */
-document.querySelectorAll('.services li').forEach((li) => {
-  const w = Number(li.dataset.wall);
-  const on = () => { wallWant.fill(0); wallWant[w] = 1; sound.tick(); };
-  const off = () => { wallWant[w] = 0; };
-  li.addEventListener('pointerenter', on); li.addEventListener('pointerleave', off);
-  li.addEventListener('focus', on); li.addEventListener('blur', off);
-});
-
-/* ---------- text that decodes into place ---------- */
-const GLYPHS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789/+*#';
-function decode(el) {
-  if (!el || reduce) return;
-  const text = el.dataset.text || (el.dataset.text = el.textContent);
-  const start = performance.now(), dur = Math.min(900, 250 + text.length * 9);
-  cancelAnimationFrame(el._dec);
-  const step = (now) => {
-    const t = Math.min(1, (now - start) / dur), shown = Math.floor(t * text.length);
-    let out = text.slice(0, shown);
-    for (let i = shown; i < Math.min(text.length, shown + 6); i++) out += text[i] === ' ' ? ' ' : GLYPHS[(Math.random() * GLYPHS.length) | 0];
-    el.textContent = out + (t < 1 ? '' : text.slice(out.length));
-    if (t < 1) el._dec = requestAnimationFrame(step); else el.textContent = text;
-  };
-  el._dec = requestAnimationFrame(step);
-}
-document.querySelectorAll('.chapters a').forEach((a) => a.addEventListener('pointerenter', () => decode(a.querySelector('.decode'))));
-
-/* ---------- cursor: a ring that follows the pointer and a trail of embers ---------- */
-const cursorEl = document.querySelector('.cursor');
-const cursorLabel = cursorEl.querySelector('.cursor-label');
-const trail = document.querySelector('.trail'), tctx = trail.getContext('2d');
-const fine = matchMedia('(hover: hover) and (pointer: fine)').matches;
-const embers = [];
-let cx = innerWidth / 2, cy = innerHeight / 2, rx = cx, ry = cy, lx = cx, ly = cy;
-function sizeTrail() { const r = Math.min(devicePixelRatio, 2); trail.width = innerWidth * r; trail.height = innerHeight * r; tctx.setTransform(r, 0, 0, r, 0, 0); }
-sizeTrail(); addEventListener('resize', sizeTrail);
-if (fine) {
-  addEventListener('pointermove', (e) => {
-    cx = e.clientX; cy = e.clientY; cursorEl.classList.add('is-on');
-    const dx = cx - lx, dy = cy - ly, sp = Math.hypot(dx, dy);
-    const n = Math.min(5, Math.floor(sp / 7));
-    for (let i = 0; i < n && !reduce; i++) {
-      const k = i / Math.max(1, n);
-      embers.push({ x: lx + dx * k, y: ly + dy * k, vx: -dx * 0.03 + (Math.random() - 0.5) * 0.8, vy: -dy * 0.03 + (Math.random() - 0.5) * 0.8 - 0.25,
-        life: 1, s: 0.8 + Math.random() * 1.8, red: Math.random() < 0.75 });
-    }
-    lx = cx; ly = cy;
-    const t = e.target.closest ? e.target.closest('a,button,input,select,textarea,[tabindex="0"]') : null;
-    cursorEl.classList.toggle('is-big', !!t);
-    const heroSpace = !t && prog < 0.05 && !e.target.closest('.hud,.chapters,.tour');
-    cursorLabel.textContent = t ? (t.dataset.cursor || '') : heroSpace ? 'Leap' : '';
-    if (heroSpace) cursorEl.classList.add('is-big');
-  });
-  document.addEventListener('pointerleave', () => cursorEl.classList.remove('is-on'));
-}
-function drawTrail(dt) {
-  if (!fine) return;
-  rx += (cx - rx) * Math.min(1, dt * 18); ry += (cy - ry) * Math.min(1, dt * 18);
-  cursorEl.style.transform = 'translate3d(' + rx.toFixed(1) + 'px,' + ry.toFixed(1) + 'px,0)';
-  tctx.clearRect(0, 0, innerWidth, innerHeight);
-  tctx.globalCompositeOperation = 'lighter';
-  for (let i = embers.length - 1; i >= 0; i--) {
-    const p = embers[i];
-    p.life -= dt * 1.5; if (p.life <= 0) { embers.splice(i, 1); continue; }
-    p.x += p.vx; p.y += p.vy; p.vx *= 0.96; p.vy = p.vy * 0.96 - 0.02;
-    const a = p.life * p.life;
-    tctx.fillStyle = p.red ? 'rgba(255,80,50,' + (a * 0.9).toFixed(3) + ')' : 'rgba(237,230,218,' + (a * 0.6).toFixed(3) + ')';
-    tctx.beginPath(); tctx.arc(p.x, p.y, p.s * (0.5 + p.life * 0.6), 0, 6.283); tctx.fill();
-  }
-  if (embers.length > 400) embers.splice(0, embers.length - 400);
-}
-
-/* ---------- buttons lean a little toward the pointer ---------- */
-if (fine && !reduce) document.querySelectorAll('.btn').forEach((b) => {
-  b.addEventListener('pointermove', (e) => {
-    const r = b.getBoundingClientRect();
-    const mx = (e.clientX - r.left - r.width / 2) / r.width, my = (e.clientY - r.top - r.height / 2) / r.height;
-    b.style.transform = 'translate(' + (mx * 8).toFixed(1) + 'px,' + (my * 6).toFixed(1) + 'px)';
-  });
-  b.addEventListener('pointerleave', () => { b.style.transform = ''; });
-});
+document.querySelectorAll('.services li').forEach((li) => li.addEventListener('pointerenter', () => sound.tick()));
 
 /* ---------- keys ---------- */
 addEventListener('keydown', (e) => {
@@ -939,7 +856,7 @@ async function sendViaWeb3Forms(d) {
   if (!W3F_KEY) throw new Error('no key');
   const res = await withTimeout(fetch('https://api.web3forms.com/submit', {
     method: 'POST', headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
-    body: JSON.stringify({ access_key: W3F_KEY, subject: 'New project: ' + d.need + ' from ' + d.name, from_name: 'Vayuvega website', replyto: d.email, name: d.name, email: d.email, need: d.need, when: d.when, message: d.message, botcheck: '' })
+    body: JSON.stringify({ access_key: W3F_KEY, subject: 'New project: ' + d.need + ' from ' + d.name, from_name: 'Vayuvega website', replyto: d.email, name: d.name, email: d.email, need: d.need, when: d.when, budget: d.budget, message: d.message, botcheck: '' })
   }), 9000);
   const j = await res.json().catch(() => ({}));
   if (!res.ok || j.success !== true) throw new Error(j.message || 'not sent');
@@ -947,7 +864,7 @@ async function sendViaWeb3Forms(d) {
 async function sendViaFormSubmit(d) {
   const res = await withTimeout(fetch('https://formsubmit.co/ajax/' + TO, {
     method: 'POST', headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
-    body: JSON.stringify({ name: d.name, email: d.email, need: d.need, when: d.when, message: d.message, _subject: 'New project: ' + d.need + ' from ' + d.name, _template: 'table', _captcha: 'false', _replyto: d.email })
+    body: JSON.stringify({ name: d.name, email: d.email, need: d.need, when: d.when, budget: d.budget, message: d.message, _subject: 'New project: ' + d.need + ' from ' + d.name, _template: 'table', _captcha: 'false', _replyto: d.email })
   }), 9000);
   const j = await res.json().catch(() => ({}));
   if (!res.ok || String(j.success) !== 'true') throw new Error(j.message || 'not sent');
@@ -973,7 +890,7 @@ form.addEventListener('submit', async (e) => {
   });
   if (first) { formStatus.className = 'form-status'; formStatus.textContent = 'A few details are missing.'; first.focus(); return; }
   const d = Object.fromEntries(new FormData(form)); delete d._honey;
-  const LIM = { name: 80, email: 120, need: 40, when: 40, message: 2000 };
+  const LIM = { name: 80, email: 120, need: 40, when: 40, budget: 60, message: 2000 };
   Object.keys(d).forEach((k) => { d[k] = String(d[k]).replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/g, '').trim().slice(0, LIM[k] || 200); });
   submitBtn.setAttribute('aria-busy', 'true'); submitBtn.disabled = true; submitLabel.textContent = 'Sending';
   formStatus.className = 'form-status'; formStatus.textContent = '';
@@ -991,7 +908,7 @@ form.addEventListener('submit', async (e) => {
   } else {
     formStatus.className = 'form-status';
     formStatus.textContent = 'It did not send from here. Your email app is opening with the message filled in, or write to ' + TO + '.';
-    const body = 'Name: ' + d.name + '\nEmail: ' + d.email + '\nNeed: ' + d.need + '\nWhen: ' + d.when + '\n\n' + d.message;
+    const body = 'Name: ' + d.name + '\nEmail: ' + d.email + '\nNeed: ' + d.need + '\nWhen: ' + d.when + '\nBudget: ' + (d.budget || 'not said') + '\n\n' + d.message;
     location.href = 'mailto:' + TO + '?subject=' + encodeURIComponent('New project: ' + d.need) + '&body=' + encodeURIComponent(body);
   }
 });
@@ -1031,38 +948,6 @@ sheet.addEventListener('keydown', (e) => {
     else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
   }
 });
-
-/* ---------- HUD callout: a line from the words up to the thing they are about ---------- */
-const callout = document.querySelector('.callout');
-const cLine = callout.querySelector('.callout-line'), cMark = callout.querySelector('.callout-mark'), cCode = callout.querySelector('.callout-code');
-const CODES = ['', 'Redline', 'Ref 01 / 10', 'Slope 1.6', 'Mark assembly', 'Pixel grid', 'Launch'];
-const anchorV = new THREE.Vector3(), proj = new THREE.Vector3();
-function anchorFor(c) {
-  if (c === 1) return slash.children[1].getWorldPosition(anchorV);
-  if (c === 2) return ring.children[0].getWorldPosition(anchorV);
-  if (c === 3) return build.userData.v.getWorldPosition(anchorV);
-  if (c === 4) return v4.getWorldPosition(anchorV);
-  if (c === 5) return pixGroup.localToWorld(anchorV.set(-6.6, -0.6, -3));
-  if (c === 6) return v6.getWorldPosition(anchorV);
-  return null;
-}
-function updateCallout() {
-  const c = active, el = chapters[c] && chapters[c].firstElementChild.nextElementSibling;
-  const a = c > 0 && !sheetOpen ? anchorFor(c) : null;
-  if (!a || !el || small) { callout.classList.remove('is-on'); return; }
-  proj.copy(a).project(camera);
-  const x = (proj.x * 0.5 + 0.5) * innerWidth, y = (-proj.y * 0.5 + 0.5) * innerHeight;
-  const r = chapters[c].getBoundingClientRect();
-  const sx = r.left + r.width / 2, sy = r.top - 14;
-  const visible = proj.z < 1 && x > 30 && x < innerWidth - 30 && y > 60 && y < sy - 40;
-  callout.classList.toggle('is-on', visible);
-  if (!visible) return;
-  const ey = sy - 34;
-  cLine.setAttribute('points', sx + ',' + sy + ' ' + sx + ',' + ey + ' ' + x + ',' + (y + 22));
-  cMark.setAttribute('transform', 'translate(' + x.toFixed(1) + ',' + y.toFixed(1) + ') rotate(' + (time * 20 % 360).toFixed(1) + ')');
-  cCode.setAttribute('x', (x + 30).toFixed(1)); cCode.setAttribute('y', (y - 26).toFixed(1));
-  if (cCode.textContent !== CODES[c]) cCode.textContent = CODES[c];
-}
 
 /* ---------- the frame ---------- */
 let bank = 0;
@@ -1118,7 +1003,7 @@ function frame(dt) {
   v6.rotation.set(-0.08 + mouseS.y * 0.1, -0.35 + Math.sin(time * 0.3) * 0.12 + mouseS.x * 0.2, 0.04);
   build.userData.v.rotation.y = Math.sin(time * 0.5) * 0.45;
   build.rotation.z = time * 0.03;
-  ring.rotation.z = time * 0.05 + prog * 2;
+  ring.rotation.z = small ? time * 0.05 + prog * 2 : Math.sin(time * 0.3) * 0.015;
   beams.rotation.z = -time * 0.04;
   slash.position.x = ahead(1, 16).x + SX + Math.sin(time * 0.6) * 0.3;
   beams.children.forEach((b, i) => { b.scale.y = 0.6 + Math.max(0, (prog - 0.86) / 0.14) * 0.4 + Math.sin(time * 2 + i) * 0.04; });
@@ -1169,19 +1054,15 @@ function frame(dt) {
   streakMat.uniforms.uStretch.value = speed * 22;
   bloom.strength = 0.75 + speed * 0.5 + charge * 0.7 + kick * 1.2;
   blurPass.uniforms.uAmt.value = reduce ? 0 : 0.012 + speed * 0.32 + charge * 0.12 + kick * 0.35 + launch * 0.5;
-  cursorEl.style.setProperty('--charge', charge.toFixed(3));
   updateTitles();
-  updateCallout();
   grainPass.uniforms.uTime.value = time;
 
   // chapter text: switch when the camera reaches each stop
   const c = Math.min(CH, Math.max(0, Math.round(prog * CH - 0.12)));
   setChapter(c);
-  railFill.style.transform = 'scaleY(' + prog.toFixed(4) + ')';
   sound.update(prog, speed);
 
   composer.render(dt);
-  drawTrail(dt);
 }
 
 /* adaptive quality: drop resolution if frames are slow */
@@ -1218,12 +1099,13 @@ function loading() {
   gateNum.textContent = String(Math.round(shown * 100)).padStart(3, '0');
   gateFill.style.strokeDashoffset = String(1 - shown);
   if (shown < 1) requestAnimationFrame(loading);
-  else { gateBtns.forEach((b) => { b.disabled = false; }); gateBtns[0].focus({ preventScroll: true }); }
+  else { gateBtns.forEach((b) => { b.disabled = false; }); }
 }
 
 function enter(withSound) {
   sound.start(withSound);
   if (withSound) sound.conch(0.2);
+  tourGreet();
   gate.classList.add('is-gone');
   document.body.classList.remove('is-gated');
   if (lenis) lenis.start();
