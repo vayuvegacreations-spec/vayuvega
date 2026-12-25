@@ -19,7 +19,7 @@
 <link rel="icon" href="img/favicon.svg" type="image/svg+xml">
 <link rel="preload" href="fonts/big-shoulders-display-latin-800-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="fonts/big-shoulders-text-latin-700-normal.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="css/site.css?v=13">
+<link rel="stylesheet" href="css/site.css?v=14">
 <script type="importmap">{"imports":{"three":"./vendor/three.module.js","three/addons/":"./vendor/addons/"}}</script>
 </head>
 <body class="is-gated">
@@ -56,6 +56,8 @@
   <a class="hud-logo" href="#c0" data-goto="0" aria-label="Vayuvega, back to the start"><img src="img/lockup.svg" alt="Vayuvega" width="132" height="23"></a>
   <p class="hud-count mono" aria-hidden="true"><span class="hud-now">00</span><span class="hud-sep"></span><span class="hud-total">06</span></p>
   <div class="hud-right">
+    <button class="hud-link mono" type="button" data-tour id="help">How it works</button>
+    <a class="hud-link mono" id="work" href="https://vayuvegacreations-spec.github.io/ankit-gali/" target="_blank" rel="noopener">Our work</a>
     <button class="sound mono" type="button" aria-pressed="false" aria-keyshortcuts="M">
       <span class="sound-bars" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
       <span class="sound-label">Sound off</span>
@@ -84,6 +86,7 @@
       <span class="leap-fill" aria-hidden="true"></span>
       <span class="leap-label">Press to leap</span>
     </button>
+    <button class="textlink mono" type="button" data-tour>Show me how it works</button>
   </section>
 
   <section class="chapter" id="c1" data-ch="1" aria-labelledby="t1">
@@ -135,6 +138,7 @@
       <li tabindex="0" data-wall="2"><span class="svc-n mono">03</span><span class="svc-name">Logos</span><span class="svc-desc mono">Exact geometry, favicon to billboard</span></li>
       <li tabindex="0" data-wall="3"><span class="svc-n mono">04</span><span class="svc-name">Motion and 3D</span><span class="svc-desc mono">Reels, renders, moments like this</span></li>
     </ul>
+    <a class="btn" href="https://vayuvegacreations-spec.github.io/ankit-gali/" target="_blank" rel="noopener">See our work</a>
   </section>
 
   <section class="chapter" id="c6" data-ch="6" aria-labelledby="t6">
@@ -142,13 +146,20 @@
     <p class="ch-meta mono"><span class="red">CH.06</span><span>Start a project</span><span>Reply from Bengaluru</span></p>
     <p class="ch-say">Your move. <em>Leap.</em></p>
     <button class="btn btn--solid btn--big cta-leap" type="button" aria-haspopup="dialog" aria-controls="project" data-cursor="Leap">Take the leap</button>
+    <a class="textlink mono" href="https://vayuvegacreations-spec.github.io/ankit-gali/" target="_blank" rel="noopener">See our work first</a>
   </section>
 
   <div class="track" aria-hidden="true"></div>
 </main>
 
-<p class="foot-left mono" aria-hidden="true">Design studio, Bengaluru</p>
-<p class="foot-right mono" aria-hidden="true"><span class="scroll-arrow"></span><span class="scroll-label">Scroll to explore</span></p>
+<button class="turn turn--back mono" id="back" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H6M11.500 6l-6 6 6 6"/></svg>Back</button>
+<button class="turn turn--next mono" id="next" type="button">Next<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h13M12.500 6l6 6-6 6"/></svg></button>
+<section class="tour" id="tour" aria-label="How this site works" aria-live="polite" hidden>
+  <p class="tour-n mono"></p>
+  <h2 class="tour-h" tabindex="-1"></h2>
+  <p class="tour-p"></p>
+  <div class="tour-row"><button class="btn btn--solid tour-ok" type="button">Got it</button><button class="textlink mono tour-x" type="button">Close</button></div>
+</section>
 <div class="sheet" id="project" role="dialog" aria-modal="true" aria-labelledby="sheet-title" hidden data-lenis-prevent>
   <div class="sheet-line" aria-hidden="true"></div>
   <div class="sheet-panel">
@@ -206,6 +217,6 @@
 <div class="cursor" aria-hidden="true"><span class="cursor-ring"></span><svg class="cursor-charge" viewBox="-44 -44 88 88"><circle r="41" pathLength="1"/></svg><span class="cursor-label"></span></div>
 <p class="nogl" hidden>Your browser could not start the 3D view. Write to us at <a href="mailto:vayuvegacreations@gmail.com">vayuvegacreations@gmail.com</a>.</p>
 
-<script type="module" src="js/app.js?v=14"></script>
+<script type="module" src="js/app.js?v=15"></script>
 </body>
 </html>

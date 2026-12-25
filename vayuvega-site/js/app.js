@@ -652,7 +652,9 @@ function resize() {
   renderer.setSize(w, h, false); composer.setSize(w, h);
   bloom.resolution.set(w / 2, h / 2);
   if (typeof bokehMat !== 'undefined') bokehMat.uniforms.uH.value = h;
-  camera.aspect = w / h; camera.updateProjectionMatrix();
+  camera.aspect = w / h;
+  if (small) camera.setViewOffset(w, h, 0, h * 0.065, w, h);   // lifts the scene clear of the words and buttons
+  camera.updateProjectionMatrix();
   layoutTitles();
 }
 addEventListener('resize', resize); resize();
@@ -673,6 +675,7 @@ function setChapter(c) {
   chapters.forEach((el, i) => { el.classList.toggle('is-active', i === c); el.setAttribute('aria-hidden', String(i !== c)); });
   navLinks.forEach((a, i) => { a.classList.toggle('is-active', i + 1 === c); if (i + 1 === c) a.setAttribute('aria-current', 'step'); else a.removeAttribute('aria-current'); });
   hudNow.textContent = String(c).padStart(2, '0');
+  backBtn.disabled = c === 0; nextBtn.disabled = c === CH;
   sound.section(c);
   chapters[c].querySelectorAll('.decode').forEach((el) => decode(el));
   if (c === 4) decode(document.querySelector('.steps-panels p:not([hidden])'));
@@ -727,6 +730,33 @@ document.querySelectorAll('[data-goto]').forEach((a) => a.addEventListener('clic
 }));
 document.querySelectorAll('.chapters a').forEach((a) => a.addEventListener('pointerenter', () => sound.tick()));
 
+/* ---------- back and next, and the tour that explains the site by using it ---------- */
+const backBtn = document.getElementById('back'), nextBtn = document.getElementById('next');
+backBtn.addEventListener('click', () => { if (!busy()) goTo(page - 1); });
+nextBtn.addEventListener('click', () => { if (!busy()) { goTo(page + 1); tourDid('next'); } });
+const tourEl = document.getElementById('tour'), tourH = tourEl.querySelector('.tour-h'), tourP = tourEl.querySelector('.tour-p'), tourN = tourEl.querySelector('.tour-n'), tourOk = tourEl.querySelector('.tour-ok');
+const TOUR = [
+  { at: 0, lit: '#next', on: 'next', h: 'Press Next', p: small ? 'Each press flies you one stop further. Swiping up does the same.' : 'Each press flies you one stop further. Scrolling and the arrow keys do the same.' },
+  ...(small ? [] : [{ at: 1, lit: '.chapters', h: 'Six stops in all', p: 'This list shows where you are. Press any line to go straight there.' }]),
+  { at: 4, lit: '.steps-tabs', on: 'tab', h: 'How we work with you', p: 'Four steps: brief, direction, design, build. You approve each one before the next starts. Press a step to read it.' },
+  { at: 5, lit: '#work', h: 'See what we have made', p: 'Our work opens the portfolio in a new tab.' },
+  { at: 6, lit: '.cta-leap', h: 'Ready to start?', p: 'Take the leap opens a short form. Tell us what you need and we write back.' }
+];
+let tourAt = -1, tourWait = 0;
+function tourLight(sel) { document.querySelectorAll('.is-lit').forEach((e) => e.classList.remove('is-lit')); if (sel) document.querySelector(sel).classList.add('is-lit'); }
+function tourShow(i) {
+  clearTimeout(tourWait); tourWait = 0; tourAt = i;
+  const s = TOUR[i]; document.body.classList.add('is-touring'); tourEl.hidden = false;
+  tourN.textContent = (i + 1) + ' of ' + TOUR.length; tourH.textContent = s.h; tourP.textContent = s.p; tourOk.textContent = i === TOUR.length - 1 ? 'Finish' : 'Got it';
+  tourLight(s.lit); if (page !== s.at) goTo(s.at);
+}
+function tourClose() { clearTimeout(tourWait); tourWait = 0; tourAt = -1; tourEl.hidden = true; tourLight(); document.body.classList.remove('is-touring'); }
+function tourDid(what) { if (tourAt >= 0 && !tourWait && TOUR[tourAt].on === what) tourWait = setTimeout(() => tourShow(tourAt + 1), what === 'tab' ? 5200 : 300); }
+tourOk.addEventListener('click', () => { if (tourAt + 1 < TOUR.length) tourShow(tourAt + 1); else tourClose(); });
+tourEl.querySelector('.tour-x').addEventListener('click', tourClose);
+document.querySelectorAll('[data-tour]').forEach((b) => b.addEventListener('click', () => { if (leaping || sheetOpen) return; tourShow(0); tourH.focus({ preventScroll: true }); }));
+addEventListener('keydown', (e) => { if (e.key === 'Escape' && tourAt >= 0 && !sheetOpen) tourClose(); });
+
 /* ---------- the leap: crouch back, launch through the mark, land somewhere new ---------- */
 const dashDir = new THREE.Vector3(), dashLook = new THREE.Vector3();
 let dashD = 0, launch = 0, seq = null, burn0 = 0, burn6 = 0;
@@ -766,7 +796,6 @@ function updateSeq(dt) {
 
 /* ---------- hold to leap ---------- */
 const leapBtn = document.querySelector('.leap');
-const scrollHint = document.querySelector('.foot-right');
 let holding = false, charge = 0, leapT = -1, kick = 0, spinV = 0;
 function press() {
   if (prog > 0.05 || leaping || tween || page !== 0) return;
@@ -781,7 +810,7 @@ leapBtn.addEventListener('keydown', (e) => { if ((e.key === ' ' || e.key === 'En
 leapBtn.addEventListener('keyup', (e) => { if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); release(); } });
 // anywhere on the open hero counts too
 addEventListener('pointerdown', (e) => {
-  if (e.button !== 0 || e.target.closest('a,button,input,select,textarea,label,nav,[tabindex],.chapter.is-active > *')) return;
+  if (e.button !== 0 || e.target.closest('a,button,input,select,textarea,label,nav,.tour,[tabindex],.chapter.is-active > *')) return;
   if (prog < 0.05) press();
 });
 addEventListener('pointerup', release);
@@ -802,7 +831,7 @@ function selectTab(i, focus) {
   sound.tick();
 }
 tabs.forEach((t, i) => {
-  t.addEventListener('click', () => selectTab(i));
+  t.addEventListener('click', () => { selectTab(i); tourDid('tab'); });
   t.addEventListener('keydown', (e) => {
     if (e.key === 'ArrowRight') { e.preventDefault(); selectTab((i + 1) % tabs.length, true); }
     if (e.key === 'ArrowLeft') { e.preventDefault(); selectTab((i + tabs.length - 1) % tabs.length, true); }
@@ -858,7 +887,7 @@ if (fine) {
     lx = cx; ly = cy;
     const t = e.target.closest ? e.target.closest('a,button,input,select,textarea,[tabindex="0"]') : null;
     cursorEl.classList.toggle('is-big', !!t);
-    const heroSpace = !t && prog < 0.05 && !e.target.closest('.hud,.chapters');
+    const heroSpace = !t && prog < 0.05 && !e.target.closest('.hud,.chapters,.tour');
     cursorLabel.textContent = t ? (t.dataset.cursor || '') : heroSpace ? 'Leap' : '';
     if (heroSpace) cursorEl.classList.add('is-big');
   });
@@ -975,6 +1004,7 @@ const sheetClose = sheet.querySelector('.sheet-close');
 let sheetOpen = false, endT = -1, endDir = 1, endBoost = 0, burn6Back = false;
 function openSheet() {
   if (sheetOpen || leaping || page !== CH) return;
+  tourClose();
   sheetOpen = true; document.body.classList.add('is-sheet');
   if (reduce) { sheet.hidden = false; sheet.classList.add('is-line', 'is-open'); sheetOpenedAt = performance.now(); document.getElementById('f-name').focus({ preventScroll: true }); return; }
   startSeq('end', 1);
@@ -1037,7 +1067,7 @@ function updateCallout() {
 /* ---------- the frame ---------- */
 let bank = 0;
 const look = new THREE.Vector3(), camPos = new THREE.Vector3(), mouse = new THREE.Vector2(), mouseS = new THREE.Vector2();
-addEventListener('pointermove', (e) => { mouse.set(e.clientX / innerWidth * 2 - 1, e.clientY / innerHeight * 2 - 1); });
+addEventListener('pointermove', (e) => { if (small || e.pointerType !== 'mouse') return; mouse.set(e.clientX / innerWidth * 2 - 1, e.clientY / innerHeight * 2 - 1); });
 const clock = new THREE.Timer(); let time = 0;
 
 function frame(dt) {
@@ -1142,7 +1172,6 @@ function frame(dt) {
   cursorEl.style.setProperty('--charge', charge.toFixed(3));
   updateTitles();
   updateCallout();
-  scrollHint.classList.toggle('is-hidden', prog > 0.015);
   grainPass.uniforms.uTime.value = time;
 
   // chapter text: switch when the camera reaches each stop
