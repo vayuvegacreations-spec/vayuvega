@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="en-IN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Kanti, car wraps and paint care (demo site)</title>
+<meta name="description" content="A demo website by Vayuvega for Kanti, a made-up car wrap and detailing studio in Bengaluru.">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#eba20a">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="preload" as="font" type="font/woff2" href="arc-i.woff2" crossorigin>
+<link rel="stylesheet" href="style.css">
+<link rel="canonical" href="https://vayuvega-nu.vercel.app/portfolio/kanti/"><meta property="og:type" content="website"><meta property="og:url" content="https://vayuvega-nu.vercel.app/portfolio/kanti/"><meta property="og:title" content="Kanti: same car, new colour"><meta property="og:description" content="A demo website for car detailers, by Ankit Gali. Pick a wrap and watch it roll over the car."><meta property="og:image" content="https://vayuvega-nu.vercel.app/portfolio/kanti/share.jpg"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta name="twitter:card" content="summary_large_image"></head>
+<body>
+<canvas id="car" aria-hidden="true"></canvas>
+<header class="bar"><a class="logo" href="#top">kanti</a><nav aria-label="Main"><a href="#polish">Correction</a><a href="#coat">Coating</a><a href="#slot">Prices</a></nav><a class="cta" href="#slot">Book a slot</a></header>
+<main>
+  <section id="top" class="scr hero"><h1>Same car. New colour.</h1>
+    <div class="foot"><p>Kanti wraps, polishes and coats cars in Peenya, Bengaluru. Pick a colour and see it on.</p>
+    <fieldset class="wraps"><legend>Wrap colour: <output id="wname">Turmeric</output></legend><div id="wraps"></div></fieldset></div></section>
+  <section id="polish" class="scr side"><div class="box"><h2>Every wash leaves these.</h2><p>One dusty cloth cuts thousands of fine scratches. Move the lamp along the door to find them, then polish them out.</p>
+    <label class="slide" for="pol"><span>Polish the door</span><input type="range" id="pol" min="0" max="100" value="0"></label></div></section>
+  <section id="coat" class="scr side"><div class="box"><h2>Then rain stops sticking.</h2><p>A ceramic coat makes water pull itself into beads and roll off. Coat the bonnet and compare the two sides.</p>
+    <label class="slide" for="cer"><span>Coat the bonnet</span><input type="range" id="cer" min="0" max="100" value="45"></label></div></section>
+  <section id="slot" class="scr book"><form id="f"><h2>Pick what your car needs</h2>
+    <ul class="jobs" id="jobs"></ul>
+    <div class="sum"><p><output id="total"></output><span id="ready"></span></p></div>
+    <fieldset class="days"><legend>Drop it off on</legend><div id="days"></div></fieldset>
+    <div class="who"><label for="nm">Your name<input id="nm" autocomplete="name" required></label><label for="cr">Your car<input id="cr" required></label></div>
+    <button class="cta big" id="go">Ask for this slot</button>
+    <p class="sent" id="sent" role="status" hidden></p></form></section>
+</main>
+<footer><p>Kanti is a made-up studio. The prices are samples.</p><p>Demo site by <a href="/">Vayuvega</a>. Car: <a href="https://github.com/KhronosGroup/glTF-Sample-Assets/tree/main/Models/CarConcept">Car Concept</a>, Khronos glTF samples, <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>, recoloured.</p></footer>
+<script src="model.js" defer></script>
+<script src="app.js" defer></script>
+</body>
+</html>

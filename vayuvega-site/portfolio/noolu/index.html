@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="en-IN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Noolu, sofas in new cloth (demo site)</title>
+<meta name="description" content="A demo website by Vayuvega for Noolu, a made-up sofa upholstery workshop in Bengaluru.">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#b1c3c7">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="preload" as="font" type="font/woff2" href="mona.woff2" crossorigin>
+<link rel="stylesheet" href="style.css">
+<link rel="canonical" href="https://vayuvega-nu.vercel.app/portfolio/noolu/"><meta property="og:type" content="website"><meta property="og:url" content="https://vayuvega-nu.vercel.app/portfolio/noolu/"><meta property="og:title" content="Noolu: your old sofa, in new cloth"><meta property="og:description" content="A demo website for sofa workshops, by Ankit Gali. Pick a cloth and it lands on the sofa."><meta property="og:image" content="https://vayuvega-nu.vercel.app/portfolio/noolu/share.jpg"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta name="twitter:card" content="summary_large_image"></head>
+<body>
+<canvas id="room" aria-hidden="true"></canvas>
+<header class="bar"><a class="logo" href="#top">Noolu</a><nav aria-label="Main"><a href="#touch">The cloth</a><a href="#price">Price</a></nav></header>
+<main>
+  <section id="top" class="scr hero"><h1>Your old sofa, in new cloth.</h1>
+    <div class="pick"><p id="cname" aria-live="polite"><b></b><span></span></p><div class="rack" id="rack" role="group" aria-label="Choose a cloth"></div></div></section>
+  <section id="touch" class="scr side"><div><h2>Go on, stroke it.</h2><p>Velvet has a nap. Brush it one way and it goes dark, brush it back and it goes light. Rub the seat and see.</p></div></section>
+  <section id="price" class="scr book"><form id="f"><h2>What it would cost</h2>
+    <p>We pick it up in Bengaluru, strip it to the frame, fix the springs and bring it back in twelve days.</p>
+    <label class="seats" for="seats"><span>Seats <output id="sO">3</output></span><input type="range" id="seats" min="1" max="7" value="3"></label>
+    <fieldset class="pads"><legend>Seat foam</legend><label><input type="radio" name="foam" value="0" checked><span>Keep mine</span></label><label><input type="radio" name="foam" value="1900"><span>New foam</span></label></fieldset>
+    <dl class="bill"><div><dt id="bc"></dt><dd id="b1"></dd></div><div><dt>Stripping, springs and stitching</dt><dd id="b2"></dd></div><div id="b3r"><dt>New foam</dt><dd id="b3"></dd></div><div class="tot"><dt>Total, pick-up included</dt><dd id="b4"></dd></div></dl>
+    <div class="who"><label for="nm">Your name<input id="nm" autocomplete="name" required></label><label for="ar">Your area<input id="ar" required></label></div>
+    <button class="cta">Ask for a pick-up</button><p class="sent" id="sent" role="status" hidden></p></form></section>
+</main>
+<footer><p>Noolu is a made-up workshop. The prices are samples.</p><p>Demo site by <a href="/">Vayuvega</a>. Sofa: <a href="https://github.com/KhronosGroup/glTF-Sample-Assets/tree/main/Models/GlamVelvetSofa">GlamVelvetSofa</a> © 2021 Wayfair, <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>, new cloths added.</p></footer>
+<script src="model.js" defer></script>
+<script src="app.js" defer></script>
+</body>
+</html>
