@@ -687,7 +687,7 @@ function goTo(c, dur, dashFrom) {
   tween = { from: prog, to: c / CH, start: performance.now(), dur: (dur || Math.min(2.8, 1.25 + span * 0.3)) * 1000, dashFrom: dashFrom || 0 };
 }
 const busy = () => sheetOpen || holding || leaping || document.body.classList.contains('is-gated') || (tween && performance.now() - tween.start < tween.dur * 0.8);
-function stepPage(dir) { if (!busy() && !tween && !tourNudge(dir)) goTo(page + dir); }
+function stepPage(dir) { if (!busy() && !tween) goTo(page + dir); }
 let lastWheel = 0, gestureUsed = false, avgDt = 1 / 60;
 addEventListener('wheel', (e) => {
   if (sheetOpen) return;                                   // the form panel scrolls normally
@@ -724,35 +724,10 @@ document.querySelectorAll('[data-goto]').forEach((a) => a.addEventListener('clic
 }));
 document.querySelectorAll('.chapters a').forEach((a) => a.addEventListener('pointerenter', () => sound.tick()));
 
-/* ---------- back and next, and the tour that explains the site by using it ---------- */
+/* ---------- back and next ---------- */
 const backBtn = document.getElementById('back'), nextBtn = document.getElementById('next');
-backBtn.addEventListener('click', () => { if (!busy() && !tourNudge(-1)) goTo(page - 1); });
-nextBtn.addEventListener('click', () => { if (!busy() && !tourNudge(1)) goTo(page + 1); });
-const tourEl = document.getElementById('tour'), tourH = tourEl.querySelector('.tour-h'), tourP = tourEl.querySelector('.tour-p'), tourN = tourEl.querySelector('.tour-n'), tourOk = tourEl.querySelector('.tour-ok'), tourX = tourEl.querySelector('.tour-x');
-const TOUR = [
-  { at: 0, lit: '#next', h: 'Press Next to start.', p: small ? 'Each press takes you one stop further. Swiping up does the same.' : 'Each press takes you one stop further. Scrolling and the arrow keys do the same.' },
-  { at: 1, lit: '.chapters', h: 'The menu is at the top', p: 'The bright words show where you are. Press any of them to go straight there.' },
-  { at: 2, lit: '#work', h: 'Everything we have made', p: 'Portfolio opens our second site, with every project and brand. A link there brings you back here.' },
-  { at: 4, lit: '.steps-tabs', on: 'tab', h: 'How a project goes', p: 'Four steps, and you say yes before the next one starts. Press a step to read it.' },
-  { at: 6, lit: '.cta-leap', h: 'Ready to talk?', p: 'Write to us opens a short form. We write back with an idea and a price.' }
-];
-let tourAt = -1, tourWait = 0;
-const tourFit = () => document.body.style.setProperty('--th', tourEl.offsetHeight + 'px');
-function tourLight(sel) { document.querySelectorAll('.is-lit').forEach((e) => e.classList.remove('is-lit')); if (sel) document.querySelector(sel).classList.add('is-lit'); }
-function tourText(i) { const s = TOUR[i]; tourN.textContent = (i + 1) + ' of ' + TOUR.length; tourH.textContent = s.h; tourP.textContent = s.p; tourOk.textContent = i === TOUR.length - 1 ? 'Look around' : 'Got it'; tourX.textContent = i ? 'Close the tour' : 'Skip the tour'; tourEl.hidden = false; document.body.classList.toggle('is-hello', i === 0); tourFit(); }
-function tourShow(i) { clearTimeout(tourWait); tourWait = 0; tourAt = i; tourText(i); document.body.classList.add('is-touring'); tourLight(TOUR[i].lit); if (page !== TOUR[i].at) goTo(TOUR[i].at); }
-function tourClose() { clearTimeout(tourWait); tourWait = 0; tourAt = -1; tourEl.hidden = true; tourLight(); document.body.classList.remove('is-touring', 'is-hello'); try { sessionStorage.setItem('vayu-tour', '1'); } catch { /* private window: it simply shows again */ } }
-function tourDid(what) { if (tourAt >= 0 && !tourWait && TOUR[tourAt].on === what) tourWait = setTimeout(() => tourShow(tourAt + 1), 5200); }
-/* Next, Back and scrolling move the tour along while it is open */
-function tourNudge(d) { if (tourAt < 0) { if (!document.body.classList.contains('is-hello')) return false; tourAt = 0; } if (d > 0 && tourAt + 1 < TOUR.length) tourShow(tourAt + 1); else if (d > 0) tourClose(); else if (tourAt > 0) tourShow(tourAt - 1); return true; }
-/* a visit begins with the tour */
-function tourGreet() { let seen = false; try { seen = !!sessionStorage.getItem('vayu-tour'); } catch { seen = false; } if (seen || page !== 0) return; tourText(0); tourWait = setTimeout(() => { if (document.body.classList.contains('is-hello') && tourAt < 0) tourShow(0); }, 1100); }
-tourOk.addEventListener('click', () => { if (!busy()) tourNudge(1); });
-tourX.addEventListener('click', tourClose);
-document.querySelectorAll('[data-tour]').forEach((b) => b.addEventListener('click', () => { if (leaping || sheetOpen) return; tourShow(0); tourH.focus({ preventScroll: true }); }));
-document.querySelectorAll('[data-goto]').forEach((b) => b.addEventListener('click', () => { if (tourAt >= 0) tourClose(); }));
-addEventListener('keydown', (e) => { if (e.key === 'Escape' && tourAt >= 0 && !sheetOpen) tourClose(); });
-addEventListener('resize', () => { if (!tourEl.hidden) tourFit(); });
+backBtn.addEventListener('click', () => { if (!busy()) goTo(page - 1); });
+nextBtn.addEventListener('click', () => { if (!busy()) goTo(page + 1); });
 
 /* ---------- the leap: crouch back, launch through the mark, land somewhere new ---------- */
 const dashDir = new THREE.Vector3(), dashLook = new THREE.Vector3();
@@ -796,7 +771,6 @@ const leapBtn = document.querySelector('.leap');
 let holding = false, charge = 0, leapT = -1, kick = 0, spinV = 0;
 function press() {
   if (prog > 0.05 || leaping || tween || page !== 0) return;
-  if (tourNudge(1)) return;
   if (reduce) { goTo(1); return; }
   startSeq('hero', 1);                                       // the leap begins on the press itself
 }
@@ -808,7 +782,7 @@ leapBtn.addEventListener('keydown', (e) => { if ((e.key === ' ' || e.key === 'En
 leapBtn.addEventListener('keyup', (e) => { if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); release(); } });
 // anywhere on the open hero counts too
 addEventListener('pointerdown', (e) => {
-  if (e.button !== 0 || e.target.closest('a,button,input,select,textarea,label,nav,.tour,[tabindex],.chapter.is-active > *')) return;
+  if (e.button !== 0 || e.target.closest('a,button,input,select,textarea,label,nav,[tabindex],.chapter.is-active > *')) return;
   if (prog < 0.05) press();
 });
 addEventListener('pointerup', release);
@@ -828,7 +802,7 @@ function selectTab(i, focus) {
   sound.tick();
 }
 tabs.forEach((t, i) => {
-  t.addEventListener('click', () => { selectTab(i); tourDid('tab'); });
+  t.addEventListener('click', () => { selectTab(i); });
   t.addEventListener('keydown', (e) => {
     if (e.key === 'ArrowRight') { e.preventDefault(); selectTab((i + 1) % tabs.length, true); }
     if (e.key === 'ArrowLeft') { e.preventDefault(); selectTab((i + tabs.length - 1) % tabs.length, true); }
@@ -921,7 +895,6 @@ const sheetClose = sheet.querySelector('.sheet-close');
 let sheetOpen = false, endT = -1, endDir = 1, endBoost = 0, burn6Back = false;
 function openSheet() {
   if (sheetOpen || leaping || page !== CH) return;
-  tourClose();
   sheetOpen = true; document.body.classList.add('is-sheet');
   if (reduce) { sheet.hidden = false; sheet.classList.add('is-line', 'is-open'); sheetOpenedAt = performance.now(); document.getElementById('f-name').focus({ preventScroll: true }); return; }
   startSeq('end', 1);
@@ -1105,7 +1078,6 @@ function loading() {
 function enter(withSound) {
   sound.start(withSound);
   if (withSound) sound.conch(0.2);
-  tourGreet();
   gate.classList.add('is-gone');
   document.body.classList.remove('is-gated');
   if (lenis) lenis.start();
